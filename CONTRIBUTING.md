@@ -91,12 +91,12 @@ dashboard.
 
 ## Working with an AI agent
 
-That is fine, and common here: Sonarune itself was built largely with one (see
-the AI disclosure in the README). [`AGENTS.md`](AGENTS.md) is written for the
-agent — the working rules, the commands, the ground rules above in full, and
-the architecture. Claude Code, Codex, Copilot, Cursor and Gemini CLI pick it up
-on their own. You stay responsible for what the agent produces: review it,
-test it, and say in the pull request what you checked.
+That is fine, and common here: Sonarune itself was built largely with one. The
+rules, including what to say in the pull request, are in
+[`AI_POLICY.md`](AI_POLICY.md). [`AGENTS.md`](AGENTS.md) is written for the
+agent: the working rules, the commands, the ground rules above in full, and the
+architecture. Claude Code, Codex, Copilot, Cursor and Gemini CLI pick it up on
+their own.
 
 ## Provenance
 

@@ -38,7 +38,8 @@ interface and nothing else.
 > **AI disclosure:** Sonarune was developed substantially with assistance from
 > large language models. The maintainers review and test the resulting code and
 > remain responsible for it. The project is clean-room: it includes no Feishin
-> code or assets, and third-party licences and credits are kept explicit.
+> code or assets, and third-party licences and credits are kept explicit. Rules
+> for contributing with AI: [`AI_POLICY.md`](AI_POLICY.md).
 
 ## Download
 
