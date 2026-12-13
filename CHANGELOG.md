@@ -7,6 +7,11 @@ caveat that a minor bump may still change behaviour.
 
 ## [Unreleased]
 
+### Added
+
+- A [privacy policy](PRIVACY.md): what Sonarune sends and to whom, what it
+  keeps on your computer and for how long, and how to delete it.
+
 ## [0.8.0] — 2026-11-07
 
 ### Added

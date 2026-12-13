@@ -147,6 +147,10 @@ cannot drift from what the installer actually registers. Submitting is by
 hand: fork microsoft/winget-pkgs, copy `winget/manifests/*` over its
 `manifests/`, open a pull request. Every version needs its own.
 
+`PRIVACY.md` is the `PrivacyUrl` of those manifests. A change to what the app
+sends, to whom, or what it stores (a new host, table, credential or default)
+updates it in the same commit, date included.
+
 The installed app **updates itself** (`src-tauri/src/updater.rs`, Settings →
 Updates). `plugins.updater` in `tauri.conf.json` carries the endpoint
 (`releases/latest/download/latest.json`) and the **public** minisign key; the

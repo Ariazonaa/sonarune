@@ -461,6 +461,9 @@ verified against a pinned manifest before anything is evaluated.
 [`SECURITY.md`](SECURITY.md) writes that out and says how to report
 something privately — please use that channel rather than an issue.
 
+What Sonarune sends, what it keeps on your computer and how to delete it is in
+the [privacy policy](PRIVACY.md).
+
 ## License
 
 [GPL-3.0-or-later](LICENSE). Copyright (C) 2026 Ariazonaa.

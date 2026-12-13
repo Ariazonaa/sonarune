@@ -283,8 +283,10 @@ UI shows it, it never computes it.
 - **Remote visualizer presets are treated as code**: opt-in, downloaded in
   Rust, checked against a pinned hash.
 - **Updates are signed** and verified before they are installed.
-- Sonarune talks to your Jellyfin server, and — only if you configure it —
-  ListenBrainz and the release page. There is no telemetry.
+- Sonarune talks to your Jellyfin server, asks the release page for updates
+  once per start (can be switched off), and — only if you configure it —
+  submits to ListenBrainz. There is no telemetry.
+  [`PRIVACY.md`](../PRIVACY.md) lists what is sent and stored.
 
 </details>
 

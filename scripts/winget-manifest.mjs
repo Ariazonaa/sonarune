@@ -276,6 +276,8 @@ function manifests(version, info) {
       Publisher: scalar(PUBLISHER),
       PublisherUrl: scalar(`https://github.com/${PUBLISHER}`),
       PublisherSupportUrl: scalar(`https://github.com/${REPO}/issues`),
+      // Required: the app handles sign-ins and listening data (winget policy 1.5.1).
+      PrivacyUrl: scalar(`https://github.com/${REPO}/blob/main/PRIVACY.md`),
       Author: scalar(PUBLISHER),
       PackageName: scalar(PACKAGE),
       PackageUrl: scalar(`https://github.com/${REPO}`),
