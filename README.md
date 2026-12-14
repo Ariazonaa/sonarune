@@ -43,7 +43,13 @@ interface and nothing else.
 
 ## Download
 
-The installer is on the
+On Windows, with [winget](https://learn.microsoft.com/windows/package-manager/winget/):
+
+```sh
+winget install Ariazonaa.Sonarune
+```
+
+The installer is also on the
 [releases page](https://github.com/Ariazonaa/sonarune/releases/latest). Windows
 10 or 11, 64-bit, about 7 MB. It installs for the current user, so it does not
 ask for administrator rights, and it does not need anything else on the machine:
