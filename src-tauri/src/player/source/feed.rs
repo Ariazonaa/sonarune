@@ -697,7 +697,11 @@ impl<S: Source> Feed<S> {
             }
             None => wait,
         };
+        #[cfg(test)]
+        tests::falls_asleep(wait);
         std::thread::park_timeout(wait);
+        #[cfg(test)]
+        tests::wakes_up();
     }
 
     fn decode(&mut self) {
@@ -1632,6 +1636,7 @@ mod tests {
     use super::*;
     use rodio::buffer::SamplesBuffer;
     use std::sync::Condvar;
+    use std::thread::ThreadId;
     use std::time::Instant;
 
     /// What a test decoder may decode so far — the part of the track that is
@@ -1810,6 +1815,59 @@ mod tests {
         while !done() {
             assert!(Instant::now() < deadline, "never: {what}");
             std::thread::sleep(Duration::from_millis(2));
+        }
+    }
+
+    /// The decoder threads asleep of their own accord, and until when: one
+    /// that is late although it meant to be back is waiting for the machine.
+    static ASLEEP: Mutex<Vec<(ThreadId, Instant)>> = Mutex::new(Vec::new());
+
+    pub(super) fn falls_asleep(wait: Duration) {
+        lock(&ASLEEP).push((std::thread::current().id(), Instant::now() + wait));
+    }
+
+    pub(super) fn wakes_up() {
+        let me = std::thread::current().id();
+        lock(&ASLEEP).retain(|(thread, _)| *thread != me);
+    }
+
+    fn asleep(handle: &FeedHandle) -> bool {
+        let thread = handle.shared.thread.get().map(Thread::id);
+        let now = Instant::now();
+        lock(&ASLEEP)
+            .iter()
+            .any(|(id, until)| Some(*id) == thread && now < *until)
+    }
+
+    /// Samples a test that plays in real time pulls at a time: 10 ms in
+    /// stereo at 48 kHz.
+    const BLOCK: usize = 960;
+
+    /// Before a source on `view`, played in real time and `played` samples
+    /// in, is pulled for another [`BLOCK`]: wait until that is in its ring
+    /// (or all there will be). On a busy machine the decoder thread may not
+    /// run for longer than it is ahead, which says nothing about the code —
+    /// but it must not be asleep of its own accord when its ring runs low.
+    fn decoded_for_a_block(handle: &FeedHandle, view: &View, played: usize) {
+        // The span after the block is decided at the block's last sample.
+        let needed = (played + BLOCK + usize::from(handle.shared.channels.get())) as u64;
+        eventually("decoded on", || {
+            // Looked at before the ring: it may wake and fill it in between.
+            let asleep = asleep(handle);
+            let ready = view.end_at.load(Ordering::Acquire) != NO_END
+                || view.pushed.load(Ordering::Acquire) > needed;
+            assert!(ready || !asleep, "asleep while its ring runs dry");
+            ready
+        });
+    }
+
+    /// The view of the ring a coupled track's source plays, once pulled.
+    fn played_view(handle: &FeedHandle) -> Arc<View> {
+        let offered = lock(&handle.shared.offered_view).clone().unwrap();
+        if offered.chosen.load(Ordering::Acquire) == CHOSEN_THIS {
+            offered
+        } else {
+            lock(&handle.shared.view).clone()
         }
     }
 
@@ -2883,14 +2941,31 @@ mod tests {
             let second = || tone_part(2, 44_100, 0.25, 20_000);
             let (b, b_handle) = started(second());
             let (player, mut output) = rodio::Player::new();
+            let a_view = a.source.view.clone();
             player.append(a.source);
+            let a_audio = || fake_audio(2, 44_100, 0..frames);
+            let expected = convert_coupled(vec![a_audio(), second()], 48_000);
+            let a_len = expected[0].len();
             let mut heard: Vec<f32> = Vec::new();
             let mut coupled = false;
-            let deadline = Instant::now() + Duration::from_secs(20);
+            let deadline = Instant::now() + Duration::from_secs(60);
             let mut b = Some(b);
             while heard.len() < 2 * (48_000 * 7 / 2 + 21_000) {
                 assert!(Instant::now() < deadline, "{lead} s: too slow");
-                heard.extend(output.by_ref().take(960));
+                if heard.len() < a_len {
+                    decoded_for_a_block(&a.handle, &a_view, heard.len());
+                } else {
+                    let played = heard.len() - a_len;
+                    decoded_for_a_block(&b_handle, &played_view(&b_handle), played);
+                }
+                if lead > 1.0 && heard.len() + BLOCK >= a_len {
+                    // More than a second to spare: in by now, but for a
+                    // machine that did not let the thread run.
+                    eventually("the coupled start", || {
+                        offered(&b_handle).0 > 2 * 48_000 / 10
+                    });
+                }
+                heard.extend(output.by_ref().take(BLOCK));
                 let played = heard.len() / 2 * 44_100 / 48_000;
                 script.allow((played + ahead).min(frames));
                 // Three seconds before the boundary, as the player does.
@@ -2901,9 +2976,6 @@ mod tests {
                 }
                 std::thread::sleep(Duration::from_millis(10));
             }
-            let a_audio = || fake_audio(2, 44_100, 0..frames);
-            let expected = convert_coupled(vec![a_audio(), second()], 48_000);
-            let a_len = expected[0].len();
             assert_eq!(heard[..a_len], expected[0][..], "{lead} s: A");
             let b_heard = &heard[a_len..a_len + 2 * 15_000];
             let as_coupled = b_heard == &expected[1][..2 * 15_000];
@@ -3026,7 +3098,8 @@ mod tests {
         let mut heard = Vec::new();
         let deadline = Instant::now() + Duration::from_secs(10);
         'play: loop {
-            for _ in 0..960 {
+            decoded_for_a_block(&handle, &source.view, heard.len());
+            for _ in 0..BLOCK {
                 match source.next() {
                     Some(sample) => heard.push(sample),
                     None => break 'play,
@@ -3048,7 +3121,7 @@ mod tests {
     fn a_track_nothing_follows_still_plays_out_its_end_in_time() {
         use super::super::resample::tests::{convert_all, tone_part};
         let track = || tone_part(2, 44_100, 0.0, 40_000);
-        let (mut source, _handle) = start(
+        let (mut source, handle) = start(
             track(),
             Duration::ZERO,
             true,
@@ -3063,7 +3136,8 @@ mod tests {
         let mut heard = Vec::new();
         let deadline = Instant::now() + Duration::from_secs(10);
         'play: loop {
-            for _ in 0..960 {
+            decoded_for_a_block(&handle, &source.view, heard.len());
+            for _ in 0..BLOCK {
                 match source.next() {
                     Some(sample) => heard.push(sample),
                     None => break 'play,
