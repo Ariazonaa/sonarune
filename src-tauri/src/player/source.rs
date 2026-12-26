@@ -687,7 +687,7 @@ impl DownloadState {
         }
         let start = self.start.load(Ordering::Relaxed).min(total);
         let end = self.end.load(Ordering::Relaxed).min(total);
-        (end > start).then(|| (start as f64 / total as f64, end as f64 / total as f64))
+        (end > start).then_some((start as f64 / total as f64, end as f64 / total as f64))
     }
 
     /// A live transcode: bytes arrived, but the stream has no length.
