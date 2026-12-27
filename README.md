@@ -18,7 +18,7 @@
 </div>
 
 Sonarune plays the music from your own Jellyfin server in a small, native-feeling desktop app. The installer is about
-7 MB because it does not bring its own browser. Gapless playback, equalizer and crossfade run in a separate audio engine,
+9 MB because it does not bring its own browser. Gapless playback, equalizer and crossfade run in a separate audio engine,
 so the music keeps playing when the window is closed to the tray.
 
 It is not at version 1.0 yet but works for daily use. Known gaps and plans are in the
