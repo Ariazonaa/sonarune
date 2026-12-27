@@ -12,6 +12,11 @@ speed) runs bindgen, which needs **libclang**: the Visual Studio component "C++
 Clang tools for Windows" or an LLVM install; set `LIBCLANG_PATH` if it is
 somewhere else.
 
+On Linux, instead of the MSVC tools, install these libraries (Debian/Ubuntu):
+`libwebkit2gtk-4.1-dev libgtk-3-dev libayatana-appindicator3-dev librsvg2-dev
+libxdo-dev libssl-dev libasound2-dev libdbus-1-dev libclang-dev cmake`.
+`npm run tauri build` makes the AppImage and the `.deb` there.
+
 ```powershell
 npm install
 npm run tauri dev
